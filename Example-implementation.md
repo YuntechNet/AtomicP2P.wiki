@@ -1,4 +1,5 @@
-# 1) Write a Handler class which inherit AtomicP2P's Handler class.
+# 1) Customize handler class
+Write a Handler class which inherit AtomicP2P's Handler class.  
 If you have any problems while customizing one.  
 You can check out atomic_p2p.utils.communication.handler.py
 ```python
@@ -28,7 +29,8 @@ class CustomHandler(Handler):
         self.peer.logger.info("src: {}, pkt: {}".format(src, pkt))
 ```
 
-# 2) Write a Peer class which inherit AtomicP2P's Peer class
+# 2) Customize peer class
+Write a Peer class which inherit AtomicP2P's Peer class . 
 ```python
 from atomic_p2p.peer import Peer
 from custom_handler import CustomHandler
@@ -87,23 +89,45 @@ if __name__ == "__main__":
     p.start()
 
     if target != host:
+        # This is the manual way to join an exists net.
+        # And the statement is equality to command 'peer join [target host]' 
+        p.onProcess(['join', target])
+        
+        sleep(5)
         target_addr = target.split(":")
         target_addr[1] = int(target_addr[1])
-        # This two statements build a Join packet.
-        handler = p.select_handler(pkt_type=JoinHandler.pkt_type)
-        pkt = handler.on_send(target=(target_addr[0], target_addr[1]))
+        # This statement unicast the packet to target.
+        p.handler_unicast_packet(host=(target_addr[0], target_addr[1]),
+                                 pkt_type=CustomHandler.pkt_type)
+```
 
-        # A very first inited peer have not any TCP connection yet.
-        # So this two statements can make one for us.
-        sock = p.new_tcp_long_conn(dst=(target_addr[0], target_addr[1]))
-        p.pend_socket(sock=sock)
-        # Pend JoinPacket to waiting queue for send.
-        # Be aware that, the packet will not send out immediately.
-        p.pend_packet(sock=sock, pkt=pkt)
+# Something else...
+## How to send a packet manually?
+Every packet is strait defined by handler.  
+So it is very important to predefine your handler's behavior first.  
+Then you can make a unicast or broadcast like below:  
+```python
+# Unicast
+p.handler_unicast_packet(host=(target_addr[0], target_addr[1]),
+                         pkt_type=CustomHandler.pkt_type)
+# Broadcast
+# "all" will broadcast to each peer
+# You can specified a role like "core" or something else.
+role = "all"
+p.handler_broadcast_packet(host=(None, role),
+                           pkt_type=CustomHandler.pkt_type)
+```
 
-        sleep(5)
-        handler = p.select_handler(pkt_type=CustomHandler.pkt_type)
-        pkt = handler.on_send(target=(target_addr[0], target_addr[1]))
-
-        p.pend_packet(sock=sock, pkt=pkt)
+## How do I know what handler a peer have register?
+Currently we don't provide any way to operate on registered handler.  
+You can not list all handler that the peer has registered.  
+But you do can test a handler is registered or not like below:  
+```python
+handler = p.select_handler(pkt_type=TestExistsHandler.pkt_type)
+if handler is None:
+    # handler not registered.
+    pass
+else:
+    # handler is registered.
+    pass
 ```
