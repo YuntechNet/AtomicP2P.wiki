@@ -118,7 +118,7 @@ p.handler_broadcast_packet(host=(None, role),
                            pkt_type=CustomHandler.pkt_type)
 ```
 
-## How do I know what handler a peer have register?
+## How do I know what handler a peer have registered?
 Currently we don't provide any way to operate on registered handler.  
 You can not list all handler that the peer has registered.  
 But you do can test a handler is registered or not like below:  
@@ -131,3 +131,13 @@ else:
     # handler is registered.
     pass
 ```
+
+## Can I send a packet that its handler is not registered?
+Technically, no, you can't do it while that packet's handler not registered.
+Both `handler_unicast_packet` and `handler_broadcast_packet` checks register relation while trying to pend the packet into sending queue.
+But you do can archive with a very tricky way which is directly operate sending queue inside peer class.
+
+AND HERE IS A VERY BIG BUT:
+We don't recommend that way to force peer to send the packet.
+Because we are trying to make every packet has properly handle by handler.
+Once an improper packet has been pend in sending queue, the remote peer may not function normally.
