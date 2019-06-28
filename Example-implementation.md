@@ -1,3 +1,5 @@
+This page shows how to introduce this library into your own project.
+
 # 1) Customize handler class
 Write a Handler class which inherit AtomicP2P's Handler class.  
 If you have any problems while customizing one.  
